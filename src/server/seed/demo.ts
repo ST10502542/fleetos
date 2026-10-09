@@ -2,8 +2,10 @@ import { eq, sql } from "drizzle-orm";
 import { db as defaultDb, type Db } from "@/server/db";
 import { customer, delivery, deliveryEvent, deliveryException, driver, location, outboxMessage, vehicle } from "@/server/db/schema";
 import { rngFor } from "@/server/domain/rng";
+import { COLLECT_DWELL_MS } from "@/server/domain/sim-config";
 import { localDayKey, parseLocalDateTime } from "@/server/domain/time";
-import { recordEvent, notify } from "@/server/services/journal";
+import { recordEvent, notify, raiseException } from "@/server/services/journal";
+import { advance, dispatch } from "@/server/services/simulation";
 import { CONTAINER_PREFIXES, CUSTOMERS, DRIVERS, INSTRUCTIONS, LOCATIONS, REGISTRATIONS, SEED_KEY, VEHICLE_MODELS } from "./data";
 
 const MIN = 60_000;
@@ -116,6 +118,29 @@ export function seedDemo(now: number, target: Db = defaultDb): Record<string, nu
       recordEvent(tx, d.id, "created", d.createdAt, "Delivery created");
       recordEvent(tx, d.id, "assigned", assignedAt, assignedLabel(i, i));
       notify(tx, d, "assigned", assignedAt);
+    });
+
+    // 7 staged for live: 6 In Transit + 1 Arrived, driver/vehicle indexes 3-9. Inserted as assigned, then run through the real simulation.
+    const LIVE_PLANNED_MS = 8 * MIN;
+    const staged = [1, 2, 3, 4, 5, 6, (8 * MIN + COLLECT_DWELL_MS + 30_000) / MIN]; // minutes before now each was dispatched
+    staged.forEach((ago, i) => {
+      const dispatchedAt = now - ago * MIN;
+      const assignedAt = dispatchedAt - 5 * MIN;
+      const d = insert({
+        ...baseRow(), driverId: drivers[3 + i].id, vehicleId: usable[3 + i].id,
+        scheduledDepartureAt: dispatchedAt, scheduledDeliveryAt: dispatchedAt + 20 * MIN,
+        status: "assigned", createdAt: assignedAt - MIN, assignedAt,
+      });
+      recordEvent(tx, d.id, "created", d.createdAt, "Delivery created");
+      recordEvent(tx, d.id, "assigned", assignedAt, assignedLabel(3 + i, 3 + i));
+      notify(tx, d, "assigned", assignedAt);
+      dispatch(tx, d.id, dispatchedAt, dispatchedAt, { plannedMovingMs: LIVE_PLANNED_MS });
+      if (ago === 6) {
+        // Open breakdown 2 min ago; the truck stays put from then on.
+        advance(tx, d.id, now - 2 * MIN, { exceptions: false });
+        raiseException(tx, tx.select().from(delivery).where(eq(delivery.id, d.id)).get()!, "breakdown", "Air pressure warning, driver stopped on the hard shoulder", now - 2 * MIN);
+      }
+      advance(tx, d.id, now, { exceptions: false });
     });
 
     const counts = Object.fromEntries(

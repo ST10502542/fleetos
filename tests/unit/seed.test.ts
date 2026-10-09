@@ -17,7 +17,7 @@ describe("seedDemo (slice 1)", () => {
     expect(count(customer)).toBe(8);
     expect(count(driver)).toBe(14);
     expect(count(vehicle)).toBe(14);
-    expect(count(delivery)).toBe(33);
+    expect(count(delivery)).toBe(40);
     const codes = db.select().from(location).all().map((l) => l.code);
     expect(codes.length).toBeGreaterThanOrEqual(6);
     expect(codes).toEqual(expect.arrayContaining(["DCT", "CDP"]));
@@ -25,7 +25,7 @@ describe("seedDemo (slice 1)", () => {
 
   it("has delivered, scheduled and assigned rows, exactly one maintenance vehicle", () => {
     const by = Object.fromEntries(db.select({ s: delivery.status, n: sql<number>`count(*)` }).from(delivery).groupBy(delivery.status).all().map((r) => [r.s, r.n]));
-    expect(by).toEqual({ delivered: 22, scheduled: 8, assigned: 3 });
+    expect(by).toEqual({ delivered: 22, scheduled: 8, assigned: 3, in_transit: 6, arrived: 1 });
     expect(db.select().from(vehicle).where(eq(vehicle.inMaintenance, true)).all()).toHaveLength(1);
   });
 
@@ -51,7 +51,7 @@ describe("seedDemo (slice 1)", () => {
 
   it("is rerunnable: same counts, FOS-000001 exists", () => {
     seedDemo(T0);
-    expect(count(delivery)).toBe(33);
+    expect(count(delivery)).toBe(40);
     expect(db.select().from(delivery).where(eq(delivery.reference, "FOS-000001")).get()).toBeTruthy();
     expect(count(outboxMessage)).toBeGreaterThan(0);
   });
@@ -66,9 +66,9 @@ describe("seedDemo (slice 1)", () => {
 
   it("KPIs match the data", () => {
     const k = getKpis(T0);
-    expect(STATUSES.map((s) => k.byStatus[s])).toEqual([8, 3, 0, 0, 22]);
+    expect(STATUSES.map((s) => k.byStatus[s])).toEqual([8, 3, 6, 1, 22]);
     expect(k.delayed).toBe(1);
-    expect(k.vehicles).toEqual({ available: 10, onDelivery: 3, maintenance: 1 });
-    expect(k.openExceptions).toBe(0);
+    expect(k.vehicles).toEqual({ available: 3, onDelivery: 10, maintenance: 1 });
+    expect(k.openExceptions).toBe(1);
   });
 });

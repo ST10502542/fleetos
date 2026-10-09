@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Inbox, LayoutDashboard, List, Plus } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useLiveStatus } from "@/lib/live-status";
 
 const links = [
   { href: "/", label: "Dashboard", short: "Home", Icon: LayoutDashboard },
@@ -14,6 +15,7 @@ const links = [
 
 export function AppNav() {
   const pathname = usePathname();
+  const { paused, nowLabel } = useLiveStatus();
   // /deliveries/new has its own link, so /deliveries is active only for the list and detail pages.
   const isActive = (href: string) => {
     if (href === "/") return pathname === "/";
@@ -21,7 +23,8 @@ export function AppNav() {
     return pathname === href;
   };
   return (
-    <header className="sticky top-0 z-40 flex h-12 items-center gap-3 border-b border-border bg-background px-3 sm:gap-6 sm:px-4">
+    <div className="sticky top-0 z-40">
+    <header className="flex h-12 items-center gap-3 border-b border-border bg-background px-3 sm:gap-6 sm:px-4">
       <Link href="/" className="flex shrink-0 items-center gap-2 rounded-sm font-heading text-lg font-semibold focus-visible:outline-2 focus-visible:outline-ring">
         <span aria-hidden className="size-2.5 bg-foreground" />
         FleetOS
@@ -47,11 +50,22 @@ export function AppNav() {
         })}
       </nav>
       <div className="hidden shrink-0 items-center gap-2 text-sm text-muted-foreground sm:flex">
-        <span className="live-dot" aria-hidden />
-        <span>Live</span>
+        {paused ? (
+          <span role="status" className="rounded-sm bg-delayed/12 px-2 py-0.5 text-xs text-delayed">Live updates paused, retrying</span>
+        ) : (
+          <>
+            <span className="live-dot" aria-hidden />
+            <span>Live</span>
+            {nowLabel && <span className="hidden font-mono text-data lg:inline">{nowLabel}</span>}
+          </>
+        )}
         <span className="text-border-strong" aria-hidden>|</span>
         <span>Demo Dispatcher</span>
       </div>
     </header>
+    {paused && (
+      <div role="status" className="bg-delayed/12 px-3 py-1 text-xs text-delayed sm:hidden">Live updates paused, retrying</div>
+    )}
+    </div>
   );
 }

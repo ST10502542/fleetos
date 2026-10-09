@@ -10,6 +10,9 @@ const dayKeyFmt = new Intl.DateTimeFormat("en-CA", { timeZone: TZ, year: "numeri
 export const formatTime = (ms: number) => timeFmt.format(ms);
 /** "9 Oct" */
 export const formatDate = (ms: number) => dateFmt.format(ms);
+/** "08:00" today (SAST), else "8 Oct 23:40" */
+export const formatWhen = (ms: number, now: number) =>
+  localDayKey(ms) === localDayKey(now) ? formatTime(ms) : `${formatDate(ms)} ${formatTime(ms)}`;
 /** "9 Oct 2026, 08:00" */
 export const formatDateTime = (ms: number) => `${dateYearFmt.format(ms)}, ${formatTime(ms)}`;
 /** "2026-10-09" */

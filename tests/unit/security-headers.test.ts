@@ -13,6 +13,14 @@ describe("security headers (next.config)", () => {
     expect(h["Content-Security-Policy"]).toContain("frame-ancestors 'self'");
   });
 
+  it("full CSP: locked-down defaults, OpenFreeMap only, no eval outside dev", async () => {
+    const all = (await nextConfig.headers!()).find((r) => r.source === "/:path*")!;
+    const csp = all.headers.find((x) => x.key === "Content-Security-Policy")!.value;
+    for (const d of ["default-src 'self'", "object-src 'none'", "base-uri 'self'", "form-action 'self'", "connect-src 'self' https://tiles.openfreemap.org"]) expect(csp).toContain(d);
+    expect(csp).not.toContain("*");
+    expect(csp).not.toContain("'unsafe-eval'"); // vitest runs with NODE_ENV=test, same as production here
+  });
+
   it("global CSP never blocks the MapLibre map (atlas-ai lesson)", async () => {
     const rules = await nextConfig.headers!();
     for (const r of rules) {

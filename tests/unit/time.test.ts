@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatDate, formatDateTime, formatTime, localDayKey, parseLocalDateTime, timelineItems, toLocalInput } from "@/server/domain/time";
+import { formatDate, formatDateTime, formatTime, formatWhen, localDayKey, parseLocalDateTime, timelineItems, toLocalInput } from "@/server/domain/time";
 
 const T0 = Date.UTC(2026, 9, 9, 6, 0, 0);
 
@@ -9,6 +9,11 @@ describe("time", () => {
     expect(formatDate(T0)).toBe("9 Oct");
     expect(formatDateTime(T0)).toBe("9 Oct 2026, 08:00");
     expect(localDayKey(Date.UTC(2026, 9, 9, 22, 30))).toBe("2026-10-10"); // 00:30 SAST
+  });
+  it("formatWhen: time only today, date + time otherwise (SAST day)", () => {
+    expect(formatWhen(T0, T0 + 3_600_000)).toBe("08:00");
+    expect(formatWhen(Date.UTC(2026, 9, 8, 21, 40), T0)).toBe("8 Oct 23:40");
+    expect(formatWhen(Date.UTC(2026, 9, 9, 22, 30), Date.UTC(2026, 9, 9, 21, 30))).toBe("10 Oct 00:30"); // crosses SAST midnight
   });
   it("parses and inverts local input", () => {
     expect(parseLocalDateTime("2026-10-09T08:00")).toBe(T0);

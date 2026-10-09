@@ -307,6 +307,7 @@
 /* ---------- Map: maplibre controls on-system (doubled class for specificity regardless of import order) ---------- */
 .maplibregl-map.maplibregl-map { background: var(--map-background); font-family: var(--font-sans); }
 
+.maplibregl-popup { z-index: 5; } /* above markers (inline z-index 1-4) */
 .maplibregl-popup.maplibregl-popup .maplibregl-popup-content {
   background: var(--surface-raised);
   color: var(--foreground);
@@ -347,6 +348,8 @@
 .maplibregl-ctrl.maplibregl-ctrl-attrib a { color: var(--foreground); }
 .maplibregl-ctrl.maplibregl-ctrl-attrib a:focus-visible { outline: 2px solid var(--ring); outline-offset: 1px; }
 .maplibregl-ctrl-attrib.maplibregl-compact .maplibregl-ctrl-attrib-button { filter: invert(1); }
+.maplibregl-ctrl-attrib-button:focus-visible { box-shadow: none; outline: 2px solid var(--ring); outline-offset: 1px; }
+.maplibregl-canvas:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
 
 .maplibregl-ctrl.maplibregl-ctrl-group {
   background: var(--surface-raised);
