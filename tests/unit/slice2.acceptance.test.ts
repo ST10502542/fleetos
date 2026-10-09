@@ -171,6 +171,7 @@ describe("AC-S1-3 / AC-S2 dashboard snapshot (shared in-memory db at T0)", () =>
     const s = getLiveSnapshot(T0);
     expect(s.markers.find((m) => m.reference === normal.reference)!.state).toBe("delayed");
     expect(s.delayed.find((x) => x.reference === normal.reference)!.overdueMinutes).toBeGreaterThan(15);
+    expect(s.delayed.find((x) => x.reference === normal.reference)!.status).toBe("in_transit");
     const held = base.markers.find((m) => m.state === "exception")!;
     db.update(delivery).set({ scheduledDeliveryAt: T0 - 60 * MIN }).where(eq(delivery.reference, held.reference)).run();
     expect(getLiveSnapshot(T0).markers.find((m) => m.reference === held.reference)!.state).toBe("exception");

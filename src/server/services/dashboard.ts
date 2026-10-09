@@ -51,9 +51,9 @@ export function getLiveSnapshot(now: number): LiveSnapshot {
       })),
     locations: db.select().from(location).all().map((l) => ({ code: l.code, name: l.name, kind: l.kind, lng: l.lng, lat: l.lat })),
     delayed: live.filter((r) => r.delayed).sort((a, b) => b.overdue - a.overdue || a.d.id - b.d.id)
-      .map(({ d, overdue }) => ({ reference: d.reference!, customer: customers.get(d.customerId) ?? "", statusLabel: STATUS_LABEL[d.status], overdueMinutes: overdue })),
+      .map(({ d, overdue }) => ({ reference: d.reference!, customer: customers.get(d.customerId) ?? "", status: d.status, statusLabel: STATUS_LABEL[d.status], overdueMinutes: overdue })),
     exceptions: open.map((e) => ({
-      id: e.id, reference: live.find((r) => r.d.id === e.deliveryId)?.d.reference ?? "", typeLabel: EXCEPTION_LABEL[e.type], description: e.description, raisedLabel: formatWhen(e.raisedAt, now),
+      id: e.id, reference: live.find((r) => r.d.id === e.deliveryId)?.d.reference ?? "", type: e.type, typeLabel: EXCEPTION_LABEL[e.type], description: e.description, raisedLabel: formatWhen(e.raisedAt, now),
     })),
   };
 }

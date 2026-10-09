@@ -8,6 +8,7 @@ import { useGlide, type Positions } from "@/hooks/use-glide";
 import type { LiveSnapshot } from "@/server/dto";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { DelayedBadge, ExceptionBadge, StatusBadge } from "@/components/app/status-badge";
 import { TilesUnavailable } from "./tiles-unavailable";
 
 // The bundler rewrites maplibre's import.meta.url, so it cannot find its worker; give it an emitted asset URL.
@@ -121,13 +122,10 @@ export default function FleetMap({ markers, locations, glideMs }: Props) {
           >
             <div className="flex flex-col gap-2" data-testid="marker-popup">
               <p className="pr-6 font-mono text-sm font-medium">{sel.reference}</p>
-              <p className="flex flex-wrap items-center gap-x-2 text-data">
-                <span>{sel.statusLabel}</span>
-                {sel.state !== "normal" && (
-                  <span className={cn("font-medium", sel.state === "exception" ? "text-exception" : "text-delayed")}>
-                    {sel.state === "exception" ? "Exception" : "Delayed"}
-                  </span>
-                )}
+              <p className="flex flex-wrap items-center gap-1.5">
+                <StatusBadge status={sel.status} label={sel.statusLabel} />
+                {sel.state === "delayed" && <DelayedBadge />}
+                {sel.state === "exception" && <ExceptionBadge />}
               </p>
               <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-data">
                 <dt className="text-muted-foreground">Customer</dt>

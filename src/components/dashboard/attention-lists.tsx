@@ -1,11 +1,11 @@
 import Link from "next/link";
-import { ClockCheck, PackageX, ShieldCheck, Stamp, TrafficCone, TriangleAlert, Wrench } from "lucide-react";
-import type { LiveSnapshot } from "@/server/dto";
+import { ClockCheck, ShieldCheck } from "lucide-react";
+import { DelayedBadge, StatusBadge } from "@/components/app/status-badge";
+import { EXCEPTION_ICON } from "@/components/app/exception-icon";
+import type { ExceptionType, LiveSnapshot } from "@/server/dto";
 
-// Keyed by the server's typeLabel (the DTO carries no raw type).
-const TYPE_ICON = { Breakdown: Wrench, "Traffic incident": TrafficCone, "Customs hold": Stamp, "Failed collection": PackageX };
-function TypeIcon({ label }: { label: string }) {
-  const Icon = TYPE_ICON[label as keyof typeof TYPE_ICON] ?? TriangleAlert;
+function TypeIcon({ type }: { type: ExceptionType }) {
+  const Icon = EXCEPTION_ICON[type];
   return <Icon aria-hidden className="size-4 shrink-0" />;
 }
 
@@ -49,7 +49,7 @@ export function ExceptionsList({ items }: { items: LiveSnapshot["exceptions"] })
                   <span className="font-mono text-xs text-subtle">{x.raisedLabel}</span>
                 </span>
                 <span className="flex items-center gap-1.5 text-sm font-medium text-exception">
-                  <TypeIcon label={x.typeLabel} />
+                  <TypeIcon type={x.type} />
                   {x.typeLabel}
                 </span>
                 <span className="text-data text-muted-foreground">{x.description}</span>
@@ -74,10 +74,10 @@ export function DelayedList({ items }: { items: LiveSnapshot["delayed"] }) {
               <Link href={`/deliveries/${x.reference}`} className={row}>
                 <span className="flex items-baseline justify-between gap-2">
                   <span className="font-mono text-sm">{x.reference}</span>
-                  <span className="font-mono text-xs text-delayed">{x.overdueMinutes} min late</span>
+                  <DelayedBadge>+{x.overdueMinutes} min</DelayedBadge>
                 </span>
                 <span className="text-data">{x.customer}</span>
-                <span className="text-data text-muted-foreground">{x.statusLabel}</span>
+                <span><StatusBadge status={x.status} label={x.statusLabel} /></span>
               </Link>
             </li>
           ))}

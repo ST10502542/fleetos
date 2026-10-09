@@ -18,9 +18,15 @@ export function usePoll<T>(
     const ctrl = new AbortController();
     let timer: ReturnType<typeof setTimeout>;
     let inFlight = false;
+    let again = false;
     const poll = async () => {
+      // A refetch during an in-flight poll queues one follow-up; the in-flight poll reschedules.
+      if (inFlight) {
+        again = true;
+        return;
+      }
       clearTimeout(timer);
-      if (!inFlight && !document.hidden) {
+      if (!document.hidden) {
         inFlight = true;
         try {
           const res = await fetch(url, { cache: "no-store", signal: AbortSignal.any([ctrl.signal, AbortSignal.timeout(TIMEOUT_MS)]) });
@@ -34,7 +40,8 @@ export function usePoll<T>(
           inFlight = false;
         }
       }
-      timer = setTimeout(poll, intervalMs);
+      timer = setTimeout(poll, again ? 0 : intervalMs);
+      again = false;
     };
     run.current = poll;
     timer = setTimeout(poll, intervalMs);

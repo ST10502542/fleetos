@@ -1,7 +1,6 @@
-import type { Status } from "@/server/dto";
+import type { ExceptionType, Status } from "@/server/dto";
 
-export type { Status };
-export type ExceptionType = "breakdown" | "traffic" | "customs_hold" | "failed_collection";
+export type { ExceptionType, Status };
 
 export const NEXT: Record<Status, Status | null> = {
   scheduled: "assigned",
