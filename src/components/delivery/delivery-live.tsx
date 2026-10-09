@@ -1,11 +1,14 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
+import { FileDown, Inbox } from "lucide-react";
 import { usePoll } from "@/hooks/use-poll";
 import { useRunAction } from "@/hooks/use-run-action";
 import { setLiveStatus } from "@/lib/live-status";
 import { resolveExceptionAction } from "@/server/actions/deliveries";
 import type { DeliveryDetail } from "@/server/dto";
+import { buttonVariants } from "@/components/ui/button";
 import { DelayedBadge, ExceptionBadge, StatusBadge } from "@/components/app/status-badge";
 import { DeliveryActions } from "./delivery-actions";
 import { ExceptionsCard } from "./exceptions-card";
@@ -61,6 +64,18 @@ export function DeliveryLive({ initial }: { initial: DeliveryDetail }) {
         <aside className="space-y-3 lg:col-start-2 lg:row-start-1">
           <DeliveryActions detail={d} pending={pending} run={run} refetch={refetch} />
           <ExceptionsCard items={d.exceptions} pending={pending} resolvingId={resolvingId} onResolve={resolve} />
+          <section aria-labelledby="docs-h" className="surface space-y-2 p-3 sm:p-4">
+            <h2 id="docs-h" className="font-heading text-lg font-semibold">Documents and messages</h2>
+            {/* Plain anchor: an API file download, not a client navigation. */}
+            <a href={`/api/deliveries/${d.reference}/pdf`} download className={buttonVariants({ variant: "secondary", className: "w-full justify-start" })}>
+              <FileDown aria-hidden />
+              Download job sheet (PDF)
+            </a>
+            <Link href={`/outbox?delivery=${d.reference}`} className={buttonVariants({ variant: "ghost", className: "w-full justify-start" })}>
+              <Inbox aria-hidden />
+              <span>Messages (<span className="font-mono tabular-nums">{d.outboxCount}</span>)</span>
+            </Link>
+          </section>
         </aside>
 
         <div className="space-y-3 lg:col-start-1 lg:row-start-1">

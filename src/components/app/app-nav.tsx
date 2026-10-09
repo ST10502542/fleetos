@@ -24,12 +24,12 @@ export function AppNav() {
   };
   return (
     <div className="sticky top-0 z-40">
-    <header className="flex h-12 items-center gap-3 border-b border-border bg-background px-3 sm:gap-6 sm:px-4">
+    <header className="flex h-12 items-center gap-3 border-b border-border bg-background px-3 md:gap-6 md:px-4">
       <Link href="/" className="flex shrink-0 items-center gap-2 rounded-sm font-heading text-lg font-semibold focus-visible:outline-2 focus-visible:outline-ring">
         <span aria-hidden className="size-2.5 bg-foreground" />
         FleetOS
       </Link>
-      <nav aria-label="Main" className="flex h-full min-w-0 flex-1 items-stretch gap-0 sm:gap-4">
+      <nav aria-label="Main" className="flex h-full min-w-0 flex-1 items-stretch gap-0 md:gap-4">
         {links.map(({ href, label, short, Icon }) => {
           const on = isActive(href);
           return (
@@ -38,20 +38,23 @@ export function AppNav() {
               href={href}
               aria-current={on ? "page" : undefined}
               className={cn(
-                "relative flex items-center gap-1 whitespace-nowrap px-1 text-sm sm:gap-1.5 sm:px-2 font-medium transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
-                on ? "text-foreground after:absolute after:inset-x-1 sm:after:inset-x-2 after:bottom-0 after:h-0.5 after:bg-foreground" : "text-muted-foreground hover:text-foreground",
+                "relative flex items-center gap-1 whitespace-nowrap px-1 text-sm md:gap-1.5 md:px-2 font-medium transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
+                on ? "text-foreground after:absolute after:inset-x-1 md:after:inset-x-2 after:bottom-0 after:h-0.5 after:bg-foreground" : "text-muted-foreground hover:text-foreground",
               )}
             >
-              <Icon aria-hidden className="size-4 sm:hidden" />
-              <span className="sm:hidden">{short}</span>
-              <span className="hidden sm:inline">{label}</span>
+              <Icon aria-hidden className="size-4 md:hidden" />
+              <span className="md:hidden">{short}</span>
+              <span className="hidden md:inline">{label}</span>
             </Link>
           );
         })}
       </nav>
-      <div className="hidden shrink-0 items-center gap-2 text-sm text-muted-foreground sm:flex">
+      <div className="hidden shrink-0 items-center gap-2 text-sm text-muted-foreground md:flex">
         {paused ? (
-          <span role="status" className="rounded-sm bg-delayed/12 px-2 py-0.5 text-xs text-delayed">Live updates paused, retrying</span>
+          <span role="status" className="rounded-sm bg-delayed/12 px-2 py-0.5 text-xs text-delayed">
+            <span className="lg:hidden">Paused, retrying</span>
+            <span className="hidden lg:inline">Live updates paused, retrying</span>
+          </span>
         ) : (
           <>
             <span className="live-dot" aria-hidden />
@@ -59,12 +62,15 @@ export function AppNav() {
             {nowLabel && <span className="hidden font-mono text-data lg:inline">{nowLabel}</span>}
           </>
         )}
-        <span className="text-border-strong" aria-hidden>|</span>
-        <span>Demo Dispatcher</span>
+        {/* Dropped below lg while paused, so the longer pill fits beside the full labels at md. */}
+        <span className={paused ? "hidden lg:contents" : "contents"}>
+          <span className="text-border-strong" aria-hidden>|</span>
+          <span>Demo Dispatcher</span>
+        </span>
       </div>
     </header>
     {paused && (
-      <div role="status" className="bg-delayed/12 px-3 py-1 text-xs text-delayed sm:hidden">Live updates paused, retrying</div>
+      <div role="status" className="bg-delayed/12 px-3 py-1 text-xs text-delayed md:hidden">Live updates paused, retrying</div>
     )}
     </div>
   );

@@ -38,7 +38,7 @@ export type DeliveryDetail = {
 export type DeliveryRow = { reference: string; customer: string; status: Status; statusLabel: string; driver: string | null;
   vehicleReg: string | null; containerNumber: string; scheduledDeliveryLabel: string; delayed: boolean; hasOpenException: boolean };
 export type DeliveryList = { rows: DeliveryRow[]; total: number; page: number; pageSize: number; pageCount: number }; // newest first (reference desc)
-export type OutboxItem = { id: number; channel: "email" | "whatsapp"; recipientName: string; recipientAddress: string;
+export type OutboxItem = { id: number; channel: "email" | "whatsapp"; channelLabel: string; recipientRole: "customer" | "driver"; roleLabel: string; recipientName: string; recipientAddress: string;
   subject: string | null; body: string; reference: string; createdLabel: string };
 export type NewDeliveryOptions = { customers: { id: number; name: string }[]; drivers: { id: number; name: string }[];
   vehicles: { id: number; label: string }[]; locations: { id: number; name: string }[]; defaults: { departure: string; delivery: string } };
