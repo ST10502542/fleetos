@@ -1,13 +1,13 @@
 "use client";
 
+import { TriangleAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { NoticeCard } from "@/components/notice-card";
 
 export default function Error({ reset }: { error: Error; reset: () => void }) {
   return (
-    <div className="surface space-y-4 p-4">
-      <h1 className="font-heading text-4xl font-semibold leading-none">Something went wrong</h1>
-      <p className="text-muted-foreground">The control centre hit an unexpected error.</p>
-      <Button size="lg" onClick={reset}>Try again</Button>
-    </div>
+    <NoticeCard icon={TriangleAlert} title="Something went wrong" message="The control centre hit an unexpected error.">
+      <Button variant="secondary" onClick={reset}>Try again</Button>
+    </NoticeCard>
   );
 }

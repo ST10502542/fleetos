@@ -14,7 +14,7 @@ export function listOutbox(q: OutboxQuery, now: number, target: Db = db): Outbox
   const where = and(
     q.channel ? eq(outboxMessage.channel, q.channel) : undefined,
     q.role ? eq(outboxMessage.recipientRole, q.role) : undefined,
-    q.reference ? eq(delivery.reference, q.reference) : undefined,
+    q.reference ? eq(delivery.reference, q.reference.toUpperCase()) : undefined,
   );
   return target.select({ m: outboxMessage, reference: delivery.reference }).from(outboxMessage)
     .innerJoin(delivery, eq(delivery.id, outboxMessage.deliveryId)).where(where)

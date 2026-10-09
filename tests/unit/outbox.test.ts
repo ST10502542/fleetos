@@ -26,6 +26,7 @@ describe("listOutbox", () => {
     const one = listOutbox({ reference: ref }, T0, d);
     expect(one.length).toBeGreaterThan(0);
     expect(one.every((m) => m.reference === ref)).toBe(true);
+    expect(listOutbox({ reference: ref.toLowerCase() }, T0, d)).toEqual(one); // case-insensitive
     expect(listOutbox({ reference: ref, channel: "email", role: "driver" }, T0, d)).toEqual([]);
     expect(listOutbox({ reference: "FOS-999999" }, T0, d)).toEqual([]);
     // reference is a bound parameter: SQL-ish / LIKE-wildcard input matches nothing

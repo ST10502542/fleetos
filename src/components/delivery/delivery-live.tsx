@@ -118,7 +118,7 @@ export function DeliveryLive({ initial }: { initial: DeliveryDetail }) {
               <Row label="Scheduled delivery"><span className="font-mono text-data">{d.scheduledDeliveryLabel}</span></Row>
               {d.etaLabel && <Row label="Estimated completion"><span className="font-mono text-data">{d.etaLabel}</span></Row>}
               <Row label="Instructions" wide>
-                {d.instructions ? <p className="whitespace-pre-wrap">{d.instructions}</p> : <span className="text-muted-foreground">No special instructions</span>}
+                {d.instructions ? <p tabIndex={0} aria-label="Delivery instructions" className="max-h-60 overflow-y-auto whitespace-pre-wrap pr-2 focus-visible:outline-2 focus-visible:outline-ring">{d.instructions}</p> : <span className="text-muted-foreground">No special instructions</span>}
               </Row>
             </dl>
           </section>

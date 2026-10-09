@@ -69,7 +69,7 @@ export function getDeliveryDetail(reference: string, now: number, target: Db = d
     assignOptions: actions.assign
       ? { drivers: freeDrivers(target).map((r) => ({ id: r.id, name: r.name })), vehicles: freeVehicles(target).map((r) => ({ id: r.id, label: `${r.registration} - ${r.make} ${r.model}` })) }
       : null,
-    timeline: timelineItems(events).map((e) => ({ id: e.id, kind: e.kind, channel: e.kind === "notification" ? (/:(email|whatsapp):/.exec(e.dedupeKey)?.[1] as "email" | "whatsapp" | undefined) ?? null : null, label: e.label, timeLabel: e.timeLabel, dateLabel: e.dateLabel })),
+    timeline: timelineItems(events, now).map((e) => ({ id: e.id, kind: e.kind, channel: e.kind === "notification" ? (/:(email|whatsapp):/.exec(e.dedupeKey)?.[1] as "email" | "whatsapp" | undefined) ?? null : null, label: e.label, timeLabel: e.timeLabel, dateLabel: e.dateLabel })),
     exceptions: exs.map((e) => ({
       id: e.id, type: e.type, typeLabel: EXCEPTION_LABEL[e.type], description: e.description, status: e.status,
       raisedLabel: formatWhen(e.raisedAt, now), resolvedLabel: e.resolvedAt === null ? null : formatWhen(e.resolvedAt, now),

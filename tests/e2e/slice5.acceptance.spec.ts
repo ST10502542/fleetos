@@ -1,6 +1,6 @@
-import { inflateSync } from "node:zlib";
 import Database from "better-sqlite3";
 import { expect, test } from "@playwright/test";
+import { pdfText } from "../pdf-text";
 import { stage } from "./stage";
 
 // SLICE-5 UI: outbox page (AC-S6-2/3/4) and PDF job sheet (AC-S8-1). Staged delivery + its own outbox rows; removed by stage cleanup.
@@ -100,24 +100,6 @@ function run(q: string, ...args: unknown[]) {
   }
 }
 
-/** pdfkit deflates content streams and writes standard-font text as hex strings in Tj/TJ operators. */
-function pdfText(buf: Buffer): string {
-  const raw = buf.toString("latin1");
-  const out: string[] = [];
-  for (const m of raw.matchAll(/stream\r?\n([\s\S]*?)\r?\nendstream/g)) {
-    let s: string;
-    try {
-      s = inflateSync(Buffer.from(m[1], "latin1")).toString("latin1");
-    } catch {
-      continue;
-    }
-    for (const op of s.matchAll(/\[([^\]]*)\]\s*TJ|<([0-9a-fA-F]*)>\s*Tj/g)) {
-      const hexes = op[1] !== undefined ? [...op[1].matchAll(/<([0-9a-fA-F]*)>/g)].map((h) => h[1]) : [op[2]];
-      out.push(hexes.map((h) => Buffer.from(h, "hex").toString("latin1")).join(""));
-    }
-  }
-  return out.join("\n");
-}
 const squash = (s: string) => s.replace(/\s+/g, "");
 async function getPdf(request: import("@playwright/test").APIRequestContext, ref: string) {
   const res = await request.get(`/api/deliveries/${ref}/pdf`);
@@ -471,5 +453,25 @@ test.describe("Outbox (QA round 3: delivery reference form, 200 cap)", () => {
     } finally {
       st.cleanup();
     }
+  });
+});
+
+test.describe("Stage 5 final", () => {
+  test("outbox delivery filter matches a lowercase reference", async ({ page }) => {
+    const st = stage({ status: "assigned" });
+    try {
+      addMessages(st.id);
+      await page.goto(`/outbox?delivery=${st.reference.toLowerCase()}`);
+      await expect(page.getByRole("article")).toHaveCount(2);
+    } finally {
+      st.cleanup();
+    }
+  });
+
+  test("unknown page shows the 404 card with a Back to dashboard button", async ({ page }) => {
+    await page.goto("/no-such-page");
+    await expect(page.getByRole("heading", { level: 1, name: "Page not found" })).toBeVisible();
+    await page.getByRole("link", { name: "Back to dashboard" }).click();
+    await expect(page).toHaveURL(/\/$/);
   });
 });

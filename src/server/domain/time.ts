@@ -32,13 +32,12 @@ export const toLocalInput = (ms: number) => new Date(ms + SAST_OFFSET_MS).toISOS
 
 export type TimelineItem<E> = E & { timeLabel: string; dateLabel: string | null };
 
-/** Sorted by at then id; dateLabel set when the events span >1 local day and the day changes (or first event). */
-export function timelineItems<E extends { id: number; at: number }>(events: E[]): TimelineItem<E>[] {
+/** Sorted by at then id; dateLabel set on the first event unless it is today (SAST), and on every day change. */
+export function timelineItems<E extends { id: number; at: number }>(events: E[], now: number): TimelineItem<E>[] {
   const sorted = [...events].sort((a, b) => a.at - b.at || a.id - b.id);
-  const spansDays = new Set(sorted.map((e) => localDayKey(e.at))).size > 1;
   return sorted.map((e, i) => ({
     ...e,
     timeLabel: formatTime(e.at),
-    dateLabel: spansDays && (i === 0 || localDayKey(e.at) !== localDayKey(sorted[i - 1].at)) ? formatDate(e.at) : null,
+    dateLabel: (i === 0 ? localDayKey(e.at) !== localDayKey(now) : localDayKey(e.at) !== localDayKey(sorted[i - 1].at)) ? formatDate(e.at) : null,
   }));
 }

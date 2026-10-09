@@ -1,11 +1,12 @@
 import Link from "next/link";
+import { MapPinOff } from "lucide-react";
+import { buttonVariants } from "@/components/ui/button";
+import { NoticeCard } from "@/components/notice-card";
 
 export default function NotFound() {
   return (
-    <div className="space-y-4">
-      <h1 className="font-heading text-4xl font-semibold leading-none">Page not found</h1>
-      <p className="text-muted-foreground">That page does not exist.</p>
-      <Link href="/" className="underline underline-offset-4 hover:text-foreground">Back to dashboard</Link>
-    </div>
+    <NoticeCard icon={MapPinOff} title="Page not found" message="That page does not exist.">
+      <Link href="/" className={buttonVariants({ variant: "secondary" })}>Back to dashboard</Link>
+    </NoticeCard>
   );
 }

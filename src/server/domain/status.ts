@@ -1,6 +1,8 @@
-import type { ExceptionType, Status } from "@/server/dto";
-
-export type { ExceptionType, Status };
+// Single source for Status / ExceptionType (dto.ts re-exports the types).
+export const STATUSES = ["scheduled", "assigned", "in_transit", "arrived", "delivered"] as const;
+export const EXCEPTION_TYPES = ["breakdown", "traffic", "customs_hold", "failed_collection"] as const;
+export type Status = (typeof STATUSES)[number];
+export type ExceptionType = (typeof EXCEPTION_TYPES)[number];
 
 export const NEXT: Record<Status, Status | null> = {
   scheduled: "assigned",
@@ -33,5 +35,4 @@ export const EXCEPTION_LABEL: Record<ExceptionType, string> = {
   failed_collection: "Failed collection",
 };
 
-export const STATUSES = Object.keys(NEXT) as Status[];
 export const ACTIVE_STATUSES: Status[] = ["assigned", "in_transit", "arrived"];

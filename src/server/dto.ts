@@ -1,10 +1,10 @@
 // Contract file: the frontend imports types and the runtime constants below from here (never from src/server/domain/*).
+import type { ExceptionType, Status } from "./domain/status";
 export { STATUSES, STATUS_LABEL, EXCEPTION_LABEL } from "./domain/status";
+export type { ExceptionType, Status };
 export const PAGE_SIZE = 25;
 export const INSTRUCTIONS_MAX_LENGTH = 1000;
 export type ListQuery = { status?: Status; delayed?: boolean; exception?: boolean; page: number };
-export type Status = "scheduled" | "assigned" | "in_transit" | "arrived" | "delivered";
-export type ExceptionType = "breakdown" | "traffic" | "customs_hold" | "failed_collection";
 export type MarkerState = "normal" | "delayed" | "exception";
 export type Kpis = {
   byStatus: Record<Status, number>;

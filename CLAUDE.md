@@ -40,6 +40,19 @@ first run: npm install && npm run setup && npm run dev
 
 ## Lessons learned (append-only)
 <!-- - YYYY-MM-DD: <rule> (why: <what went wrong>) -->
+- 2026-10-09: Every write (server action, simulation tick) runs in `db.transaction(..., { behavior: "immediate" })`. (why: deferred transactions failed with SQLITE_BUSY when dev + e2e processes shared a DB file)
+- 2026-10-09: Services that open their own transaction take an optional trailing `target: Db = db` so tests can run them against an in-memory DB. (why: global-db-bound services like getLiveSnapshot couldn't be tested in isolation)
+- 2026-10-09: DTOs carry the raw enum (`status`, `type`, `channel`) next to every `...Label`; the frontend never keys logic or icons on label strings. (why: icons keyed on labels broke silently on rewording)
+- 2026-10-09: Frontend imports runtime constants only from `src/server/dto.ts` (plus types and action functions); never from `src/server/domain/*`.
+- 2026-10-09: Never use `router.refresh()` / `history.replaceState` to update client state; poll or refetch into state, and expose fresh data via a read-only server action. (why: remounts lost form state and caused flaky e2e in atlas-ai)
+- 2026-10-09: e2e runs against a production server (`build && setup && next start`, build BEFORE time-relative seed), `workers: 1`, `expect.timeout` 10s, no retries; stage per-test rows in tests/e2e/stage.ts and delete them. (why: `next dev` on-demand compile on Windows made the suite flaky)
+- 2026-10-09: Check layouts at 360, 768, 1024 and 1440 before handoff, not only mobile and desktop. (why: 1024 broke the KPI strip and nav twice)
+- 2026-10-09: maplibre-gl v6 under Turbopack needs an explicit `workerUrl`; pin `maplibre-gl` exactly since that path is internal. pdfkit stays in `serverExternalPackages`.
+- 2026-10-09: Tailwind 4: never combine `outline-none` with `focus-visible:outline-2`; don't use `transition-all` on focusable controls.
+- 2026-10-09: Never define a component inside another component's render; hoist it. (why: it remounted uncontrolled inputs on every render)
+- 2026-10-09: On Windows, write files with non-ASCII via the Write/Edit tools or explicit UTF-8, never shell heredocs or default-encoding scripts. (why: cp1252 corrupted "·"; heredocs with backticks/apostrophes failed)
+- 2026-10-09: Parse PDF streams with `/stream\n([\s\S]*?)\nendstream/` (LF only; tests/pdf-text.ts). (why: `\r?` swallowed a trailing 0x0D deflate byte, so ~1 in 7 e2e runs flaked)
+- 2026-10-09: Two `next build`s can't share `.next`: only one agent builds/runs e2e at a time; reviewers serve the existing build instead of rebuilding.
 
 ## Deeper docs
 - docs/architecture.md

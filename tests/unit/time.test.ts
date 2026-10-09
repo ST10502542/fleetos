@@ -21,7 +21,7 @@ describe("time", () => {
     expect(parseLocalDateTime("nonsense")).toBeNaN();
   });
   it("timeline: same day has no dateLabel", () => {
-    const items = timelineItems([{ id: 2, at: T0 + 60_000 }, { id: 1, at: T0 }]);
+    const items = timelineItems([{ id: 2, at: T0 + 60_000 }, { id: 1, at: T0 }], T0);
     expect(items.map((i) => i.id)).toEqual([1, 2]);
     expect(items.every((i) => i.dateLabel === null)).toBe(true);
     expect(items[0].timeLabel).toBe("08:00");
@@ -32,8 +32,12 @@ describe("time", () => {
       { id: 2, at: Date.UTC(2026, 9, 9, 21, 30) }, // 23:30
       { id: 3, at: Date.UTC(2026, 9, 9, 22, 30) }, // 00:30 next day
       { id: 4, at: Date.UTC(2026, 9, 10, 4, 0) },
-    ]);
-    expect(items.map((i) => i.dateLabel)).toEqual(["9 Oct", null, "10 Oct", null]);
+    ], Date.UTC(2026, 9, 9, 20, 0));
+    expect(items.map((i) => i.dateLabel)).toEqual([null, null, "10 Oct", null]);
+  });
+  it("timeline: first event dated when not today, day changes still dated", () => {
+    const items = timelineItems([{ id: 1, at: T0 }, { id: 2, at: T0 + 60_000 }, { id: 3, at: T0 + 86_400_000 }], T0 + 2 * 86_400_000);
+    expect(items.map((i) => i.dateLabel)).toEqual(["9 Oct", null, "10 Oct"]);
   });
 });
 

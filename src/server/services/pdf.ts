@@ -43,7 +43,7 @@ const INK = "#0B0E10", BONE = "#E6E9E7", MUTED = "#5B656C";
 export function renderPdf(m: PdfModel): Promise<Buffer> {
   const t = sanitizePdfText;
   return new Promise((resolve, reject) => {
-    const doc = new PDFDocument({ size: "A4", margin: 48, info: { Title: `FleetOS ${m.reference} job sheet` } });
+    const doc = new PDFDocument({ size: "A4", margin: 48, bufferPages: true, info: { Title: `FleetOS ${m.reference} job sheet` } });
     const chunks: Buffer[] = [];
     doc.on("data", (c: Buffer) => chunks.push(c));
     doc.on("end", () => resolve(Buffer.concat(chunks)));
@@ -57,7 +57,10 @@ export function renderPdf(m: PdfModel): Promise<Buffer> {
     doc.font("Helvetica").fontSize(10).text(`Status: ${t(m.statusLabel)}`, 48, 54, { width: w, align: "right" });
     doc.x = 48; doc.y = 104;
 
-    const heading = (s: string) => { doc.moveDown(0.8).fillColor(INK).font("Helvetica-Bold").fontSize(12).text(s.toUpperCase(), 48); doc.moveDown(0.3); };
+    const heading = (s: string) => {
+      // Keep the heading with its first row: break first when too little room remains.
+      if (doc.y + 70 > doc.page.height - doc.page.margins.bottom) { doc.addPage(); doc.y = 48; }
+      doc.moveDown(0.8).fillColor(INK).font("Helvetica-Bold").fontSize(12).text(s.toUpperCase(), 48); doc.moveDown(0.3); };
     heading("Job");
     const row = (k: string, v: string, kFont: string, kSize: number, vSize: number, kw: number) => {
       const vw = w - kw - 8, ky = (vSize - kSize) * 0.8;
@@ -78,6 +81,14 @@ export function renderPdf(m: PdfModel): Promise<Buffer> {
     for (const e of m.timeline) row(e.when, e.label, "Courier", 9, 10, 120);
     doc.moveDown(0.3).font("Helvetica").fontSize(9).fillColor(MUTED).text(`Messages sent: ${m.messageCount}`, 48);
     doc.moveDown(1).text(`Generated ${t(m.generatedLabel)} (Africa/Johannesburg)`, 48);
+    const { start, count } = doc.bufferedPageRange();
+    for (let i = 0; i < count; i++) {
+      doc.switchToPage(start + i);
+      const bottom = doc.page.margins.bottom; doc.page.margins.bottom = 0; // else writing in the margin adds a page
+      doc.font("Helvetica").fontSize(8).fillColor(MUTED)
+        .text(`${t(m.reference)} · Job sheet · Page ${i + 1} of ${count}`, 48, doc.page.height - 36, { width: w, align: "center", lineBreak: false });
+      doc.page.margins.bottom = bottom;
+    }
     doc.end();
   });
 }

@@ -87,9 +87,9 @@ export function DeliveryActions({ detail, pending, run, refetch }: Props) {
             run(() => assignDeliveryAction({ reference, version, driverId: Number(driver), vehicleId: Number(vehicle) }), opts("Driver and vehicle assigned"));
           }}
         >
-          <Select id="assign-driver" label="Driver" value={driver} onChange={setDriver} empty="No free drivers" error={errors.driverId?.[0]}
+          <Select id="assign-driver" label="Driver" value={driver} onChange={(v) => { setDriver(v); setErrors({}); }}empty="No free drivers" error={errors.driverId?.[0]}
             options={assignOptions.drivers.map((d) => ({ id: d.id, label: d.name }))} />
-          <Select id="assign-vehicle" label="Vehicle" value={vehicle} onChange={setVehicle} empty="No free vehicles" error={errors.vehicleId?.[0]}
+          <Select id="assign-vehicle" label="Vehicle" value={vehicle} onChange={(v) => { setVehicle(v); setErrors({}); }}empty="No free vehicles" error={errors.vehicleId?.[0]}
             options={assignOptions.vehicles} />
           <Button type="submit" className="w-full sm:w-auto" disabled={pending}>
             <Spin on={pending && busy === "assign"} />

@@ -1,10 +1,10 @@
-import { inflateSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
 import { sanitizePdfText } from "@/server/domain/pdf-text";
 import { seedDemo } from "@/server/seed/demo";
 import { getDeliveryDetail } from "@/server/services/deliveries";
 import { buildPdfModel, renderPdf } from "@/server/services/pdf";
 import { freshDb, T0 } from "../helpers";
+import { pdfStreams, pdfText } from "../pdf-text";
 
 const d = freshDb();
 seedDemo(T0, d);
@@ -53,11 +53,21 @@ describe("pdf", () => {
     const timeline = Array.from({ length: 9 }, (_, i) => ({ when: `T${i}`, label: `Event ${i}` }));
     for (const lines of [30, 33, 36]) {
       const instructions = Array.from({ length: lines }, (_, i) => `line ${i}`).join("\n");
-      const raw = (await renderPdf({ ...buildPdfModel(base, T0), instructions, timeline })).toString("latin1");
-      const ops = [...raw.matchAll(/stream\r?\n([\s\S]*?)\r?\nendstream/g)]
-        .map((x) => inflateSync(Buffer.from(x[1], "latin1")).toString("latin1").match(/\) ?Tj|\] ?TJ/g)?.length ?? 0);
+      const ops = pdfStreams(await renderPdf({ ...buildPdfModel(base, T0), instructions, timeline }))
+        .map((s) => s.match(/\) ?Tj|\] ?TJ/g)?.length ?? 0);
       expect(ops.length).toBeGreaterThan(0);
       for (const n of ops) expect(n).toBeGreaterThan(2);
     }
+  });
+
+  it("footer on every page: reference, Job sheet, Page i of n", async () => {
+    const base = detail(scheduled.reference);
+    const instructions = Array.from({ length: 80 }, (_, i) => `line ${i}`).join("\n");
+    const buf = await renderPdf({ ...buildPdfModel(base, T0), instructions });
+    const feet = [...pdfText(buf).matchAll(/Page (\d+) of (\d+)/g)].map((m) => [+m[1], +m[2]]);
+    const n = feet.length;
+    expect(n).toBeGreaterThan(1);
+    expect(feet).toEqual(Array.from({ length: n }, (_, i) => [i + 1, n]));
+    expect(pdfText(buf)).toContain(`${scheduled.reference} · Job sheet`);
   });
 });
