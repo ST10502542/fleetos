@@ -2,24 +2,32 @@
 <!-- Software Factory rulebook. Keep 100-300 lines. Every time an agent makes a surprising mistake, add the rule that would have prevented it. -->
 
 ## Product
-[one sentence: what this is and who it's for]
+FleetOS: a live logistics control centre for a single South African container haulier (Durban port to Gauteng corridor). A dispatcher creates deliveries, watches trucks move on a map, handles delays/exceptions, downloads PDF job sheets and sees simulated email/WhatsApp notifications. Portfolio demo, no login, fictional seeded data.
 
 ## Stack
-[filled by the factory from .pipeline/stack.md]
+- Next.js 16.4 App Router + React 19 + TypeScript 5, Tailwind 4 + shadcn/ui (base-nova, @base-ui/react), dark control-centre theme
+- SQLite via better-sqlite3 ^12 (never 13) + drizzle-orm; DB at ./data/fleetos.db
+- Map: maplibre-gl + @vis.gl/react-maplibre, OpenFreeMap dark style (no key; keep attribution)
+- Simulation: lazy server-side tick (src/server/services/simulation.ts) driven by request time; injectable `now`
+- PDF: pdfkit (Node runtime, on demand, never stored). Notifications: simulated outbox table, nothing sent
+- Tests: vitest (unit, in-memory SQLite), Playwright (e2e on port 3100, ./data/e2e.db)
+- Patterns copied from ../atlas-ai: db/index.ts, env.ts, errors.ts, defineAction/useRunAction, configs
 
 ## Commands
-dev: [ ]
-build: [ ]
-typecheck: [ ]
-lint: [ ]
-test: [ ]
-migrate: [ ]
+dev: npm run dev
+build: npm run build
+typecheck: npm run typecheck
+lint: npm run lint
+test: npm test   (e2e: npm run test:e2e)
+migrate: npm run db:migrate   (seed: npm run db:seed; both: npm run setup)
+first run: npm install && npm run setup && npm run dev
 
 ## Architecture rules
 - Business logic lives in services. API routes stay thin.
-- Backend dirs: [ ]   Frontend dirs: [ ]   Tests: [ ]
+- Backend dirs: src/server/**, src/app/api/**, scripts/**, drizzle/**, tests/unit/**   Frontend dirs: src/app/** (not api), src/components/**, src/hooks/**, src/lib/**   Tests: tests/unit (vitest), tests/e2e (playwright)
 - Reuse existing helpers before writing new ones.
-- Every query that touches user data is scoped by user/tenant id.
+- Single-tenant demo (no auth, no tenancy by design; see spec OQ-8).
+- Time-dependent code takes `now: number` (UTC ms) as a parameter; only entry points read `clock.now()`.
 - Store timestamps in UTC; convert at the edge.
 
 ## Do not

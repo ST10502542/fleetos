@@ -8,3 +8,17 @@
 secrets.json
 # factory handoff files (per-run scratch)
 .pipeline/
+
+# deps / build
+node_modules/
+.next/
+out/
+*.tsbuildinfo
+next-env.d.ts
+# local data (sqlite db, e2e db)
+data/
+# test output
+test-results/
+playwright-report/
+blob-report/
+coverage/
