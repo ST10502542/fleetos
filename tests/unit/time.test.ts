@@ -36,3 +36,10 @@ describe("time", () => {
     expect(items.map((i) => i.dateLabel)).toEqual(["9 Oct", null, "10 Oct", null]);
   });
 });
+
+describe("parseLocalDateTime impossible values", () => {
+  it.each(["2026-02-31T10:00", "2026-13-01T10:00", "2026-10-09T24:00", "2026-10-09T10:60", "2026-04-31T08:00"])("rejects %s", (s) => {
+    expect(parseLocalDateTime(s)).toBeNaN();
+  });
+  it("accepts a leap day", () => expect(parseLocalDateTime("2028-02-29T23:59")).not.toBeNaN());
+});

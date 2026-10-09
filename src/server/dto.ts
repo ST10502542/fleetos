@@ -1,4 +1,8 @@
-// Contract file: the frontend may only `import type` from here.
+// Contract file: the frontend imports types and the runtime constants below from here (never from src/server/domain/*).
+export { STATUSES, STATUS_LABEL, EXCEPTION_LABEL } from "./domain/status";
+export const PAGE_SIZE = 25;
+export const INSTRUCTIONS_MAX_LENGTH = 1000;
+export type ListQuery = { status?: Status; delayed?: boolean; exception?: boolean; page: number };
 export type Status = "scheduled" | "assigned" | "in_transit" | "arrived" | "delivered";
 export type ExceptionType = "breakdown" | "traffic" | "customs_hold" | "failed_collection";
 export type MarkerState = "normal" | "delayed" | "exception";
@@ -33,6 +37,7 @@ export type DeliveryDetail = {
 };
 export type DeliveryRow = { reference: string; customer: string; status: Status; statusLabel: string; driver: string | null;
   vehicleReg: string | null; containerNumber: string; scheduledDeliveryLabel: string; delayed: boolean; hasOpenException: boolean };
+export type DeliveryList = { rows: DeliveryRow[]; total: number; page: number; pageSize: number; pageCount: number }; // newest first (reference desc)
 export type OutboxItem = { id: number; channel: "email" | "whatsapp"; recipientName: string; recipientAddress: string;
   subject: string | null; body: string; reference: string; createdLabel: string };
 export type NewDeliveryOptions = { customers: { id: number; name: string }[]; drivers: { id: number; name: string }[];

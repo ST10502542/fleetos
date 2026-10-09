@@ -2,10 +2,11 @@ import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
 import { db, type Db, type DbOrTx } from "@/server/db";
 import { customer, delivery, deliveryEvent, deliveryException, driver, location, outboxMessage, vehicle } from "@/server/db/schema";
 import { estimateCompletion, isDelayed, lateness } from "@/server/domain/delay";
-import { CHECK_MS, COLLECT_DWELL_MS } from "@/server/domain/sim-config";
+import { CHECK_MS, COLLECT_DWELL_MS, DEFAULT_TRIP_MS } from "@/server/domain/sim-config";
 import { ACTIVE_STATUSES, EXCEPTION_LABEL, STATUS_LABEL, allowedActions, canTransition } from "@/server/domain/status";
-import { formatDateTime, formatWhen, timelineItems } from "@/server/domain/time";
-import type { DeliveryDetail } from "@/server/dto";
+import { formatDateTime, formatWhen, timelineItems, toLocalInput } from "@/server/domain/time";
+import { PAGE_SIZE, type CreateDeliveryInput, type ListQuery } from "@/server/domain/validation";
+import type { DeliveryDetail, DeliveryList, NewDeliveryOptions } from "@/server/dto";
 import { conflict, notFound, validation } from "@/server/errors";
 import { closeException, notify, recordEvent } from "./journal";
 import { deliver, dispatch, tick } from "./simulation";
@@ -130,4 +131,89 @@ export function resolveException(input: { exceptionId: number }, now: number, ta
     else if (ex.type !== "traffic") tx.update(delivery).set({ nextCheckAt: now + CHECK_MS }).where(eq(delivery.id, ex.deliveryId)).run();
     return { resolved: true };
   });
+}
+
+const isConstraint = (e: unknown) => e instanceof Error && "code" in e && String(e.code).startsWith("SQLITE_CONSTRAINT");
+
+export function createDelivery(input: CreateDeliveryInput, now: number, target: Db = db) {
+  return acting(now, target, (tx) => {
+    const prior = tx.select({ reference: delivery.reference }).from(delivery).where(eq(delivery.createToken, input.createToken)).get();
+    if (prior?.reference) return { reference: prior.reference }; // double submit (AC-S3-11)
+
+    const exists = (t: typeof customer | typeof location, id: number) => tx.select({ id: t.id }).from(t).where(eq(t.id, id)).get();
+    if (!exists(customer, input.customerId) || !exists(location, input.pickupLocationId) || !exists(location, input.destinationLocationId)) throw notFound();
+    const fields: Record<string, string[]> = {};
+    if (input.pickupLocationId === input.destinationLocationId) fields.destinationLocationId = ["Destination must differ from pickup"];
+    if (input.scheduledDelivery <= input.scheduledDeparture) fields.scheduledDelivery = ["Delivery time must be after departure"];
+    if (Object.keys(fields).length) throw validation(fields);
+
+    // Both a driver and a vehicle are needed to be Assigned; a lone one is ignored (assign later on the delivery page).
+    const assign = input.driverId !== undefined && input.vehicleId !== undefined;
+    const drv = assign ? freeDrivers(tx).find((r) => r.id === input.driverId) : undefined;
+    const veh = assign ? freeVehicles(tx).find((r) => r.id === input.vehicleId) : undefined;
+    if (assign && (!drv || !veh)) {
+      throw validation({ ...(drv ? {} : { driverId: ["Driver is no longer available"] }), ...(veh ? {} : { vehicleId: ["Vehicle is no longer available"] }) });
+    }
+
+    let row;
+    try {
+      row = tx.insert(delivery).values({
+        createToken: input.createToken, customerId: input.customerId, driverId: drv?.id ?? null, vehicleId: veh?.id ?? null,
+        containerNumber: input.containerNumber, containerSize: input.containerSize, containerType: input.containerType,
+        pickupLocationId: input.pickupLocationId, destinationLocationId: input.destinationLocationId,
+        scheduledDepartureAt: input.scheduledDeparture, scheduledDeliveryAt: input.scheduledDelivery, instructions: input.instructions,
+        status: drv ? "assigned" : "scheduled", createdAt: now, assignedAt: drv ? now : null,
+      }).returning().get();
+    } catch (e) {
+      // The partial unique indexes are the double-booking backstop.
+      if (isConstraint(e)) throw validation({ driverId: ["Driver or vehicle is no longer available"] });
+      throw e;
+    }
+    const reference = `FOS-${String(row.id).padStart(6, "0")}`;
+    tx.update(delivery).set({ reference }).where(eq(delivery.id, row.id)).run();
+    recordEvent(tx, row.id, "created", now, "Delivery created");
+    if (drv && veh) {
+      recordEvent(tx, row.id, "assigned", now, `Driver assigned: ${drv.name} / ${veh.registration}`);
+      notify(tx, { ...row, reference }, "assigned", now);
+    }
+    return { reference };
+  });
+}
+
+export function getNewDeliveryOptions(now: number, target: Db = db): NewDeliveryOptions {
+  tick(now, {}, target);
+  const departure = now + 60 * 60_000;
+  return {
+    customers: target.select({ id: customer.id, name: customer.name }).from(customer).orderBy(asc(customer.name)).all(),
+    drivers: freeDrivers(target).map((r) => ({ id: r.id, name: r.name })),
+    vehicles: freeVehicles(target).map((r) => ({ id: r.id, label: `${r.registration} - ${r.make} ${r.model}` })),
+    locations: target.select({ id: location.id, name: location.name }).from(location).orderBy(asc(location.name)).all(),
+    defaults: { departure: toLocalInput(departure), delivery: toLocalInput(departure + DEFAULT_TRIP_MS) },
+  };
+}
+
+/** Filters combine with AND; newest first; delayed/exception use the same definitions as the dashboard and detail page. */
+export function listDeliveries(q: Partial<ListQuery>, now: number, target: Db = db): DeliveryList {
+  tick(now, {}, target);
+  const open = new Map(target.select().from(deliveryException).where(eq(deliveryException.status, "open")).all().map((e) => [e.deliveryId, e]));
+  const names = <T extends { id: number }>(rows: T[], pick: (r: T) => string) => new Map(rows.map((r) => [r.id, pick(r)]));
+  const customers = names(target.select().from(customer).all(), (r) => r.name);
+  const drivers = names(target.select().from(driver).all(), (r) => r.name);
+  const regs = names(target.select().from(vehicle).all(), (r) => r.registration);
+
+  const all = target.select().from(delivery).where(q.status ? eq(delivery.status, q.status) : undefined).orderBy(desc(delivery.id)).all()
+    .map((d) => ({ d, delayed: d.status !== "delivered" && isDelayed(d, estimateCompletion(d, open.get(d.id) ?? null, now), now), hasOpenException: open.has(d.id) }))
+    .filter((r) => (!q.delayed || r.delayed) && (!q.exception || r.hasOpenException));
+
+  const pageSize = PAGE_SIZE;
+  const pageCount = Math.max(1, Math.ceil(all.length / pageSize));
+  const page = Math.min(Math.max(1, q.page ?? 1), pageCount);
+  return {
+    total: all.length, page, pageSize, pageCount,
+    rows: all.slice((page - 1) * pageSize, page * pageSize).map(({ d, delayed, hasOpenException }) => ({
+      reference: d.reference!, customer: customers.get(d.customerId) ?? "", status: d.status, statusLabel: STATUS_LABEL[d.status],
+      driver: d.driverId ? drivers.get(d.driverId) ?? null : null, vehicleReg: d.vehicleId ? regs.get(d.vehicleId) ?? null : null,
+      containerNumber: d.containerNumber, scheduledDeliveryLabel: formatDateTime(d.scheduledDeliveryAt), delayed, hasOpenException,
+    })),
+  };
 }

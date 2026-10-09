@@ -19,9 +19,13 @@ export const formatDateTime = (ms: number) => `${dateYearFmt.format(ms)}, ${form
 export const localDayKey = (ms: number) => dayKeyFmt.format(ms);
 
 /** "YYYY-MM-DDTHH:mm" (datetime-local value) as SAST -> UTC ms. NaN when invalid. */
-export const parseLocalDateTime = (s: string) =>
+export const parseLocalDateTime = (s: string) => {
   // shortcut: SAST is fixed UTC+2 with no DST; switch to a tz library if TZ changes
-  /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(s) ? Date.parse(s + ":00+02:00") : NaN;
+  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(s)) return NaN;
+  const ms = Date.parse(s + ":00+02:00");
+  // round-trip rejects impossible values the engine rolls over (02-31, T24:00)
+  return Number.isNaN(ms) || toLocalInput(ms) !== s ? NaN : ms;
+};
 
 /** Inverse of parseLocalDateTime, for form defaults. */
 export const toLocalInput = (ms: number) => new Date(ms + SAST_OFFSET_MS).toISOString().slice(0, 16);

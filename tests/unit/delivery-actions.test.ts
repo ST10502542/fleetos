@@ -7,7 +7,7 @@ vi.mock("@/server/services/deliveries", async (orig) => ({
   },
 }));
 
-import { assignDeliveryAction, dispatchDeliveryAction, markDeliveredAction, resolveExceptionAction } from "@/server/actions/deliveries";
+import { assignDeliveryAction, createDeliveryAction, dispatchDeliveryAction, markDeliveredAction, resolveExceptionAction } from "@/server/actions/deliveries";
 
 // Trust boundary: the action schemas, called the way a hostile client could call them.
 describe("delivery server actions: input validation and error leakage", () => {
@@ -39,5 +39,26 @@ describe("delivery server actions: input validation and error leakage", () => {
     expect(r).toEqual({ ok: false, error: { code: "INTERNAL", message: "Something went wrong. Please try again." } });
     expect(JSON.stringify(log.mock.calls)).not.toMatch(/SQLITE_CORRUPT|secret|fleetos\.db/);
     log.mockRestore();
+  });
+
+  // SLICE-4: create is the widest write boundary; all of these must fail in zod, before any db access.
+  const create = {
+    createToken: "6f1c1f3e-8a7b-4c2d-9e0f-1a2b3c4d5e6f", customerId: 1, containerNumber: "MSCU1234567", containerSize: "40ft",
+    pickupLocationId: 1, destinationLocationId: 2, scheduledDeparture: "2026-10-09T12:00", scheduledDelivery: "2026-10-09T16:00",
+  };
+  it.each([
+    ["non-uuid createToken", { ...create, createToken: "' or 1=1 --" }],
+    ["array createToken", { ...create, createToken: [create.createToken] }],
+    ["SQL-ish customer id", { ...create, customerId: "1 or 1=1" }],
+    ["object location id", { ...create, pickupLocationId: { $ne: 0 } }],
+    ["overflowing driver id", { ...create, driverId: "1e400", vehicleId: 1 }],
+    ["unsafe integer vehicle id", { ...create, driverId: 1, vehicleId: 2 ** 60 }],
+    ["1001-char instructions", { ...create, instructions: "x".repeat(1001) }],
+    ["non-string instructions", { ...create, instructions: { toString: "<script>" } }],
+    ["unknown enum", { ...create, containerType: "flatbed" }],
+    ["non-ISO datetime", { ...create, scheduledDeparture: "tomorrow" }],
+    ["container number with injected suffix", { ...create, containerNumber: "MSCU1234567<script>" }],
+  ])("create rejects %s with VALIDATION", async (_name, input) => {
+    expect(await createDeliveryAction(input as never)).toMatchObject({ ok: false, error: { code: "VALIDATION" } });
   });
 });
