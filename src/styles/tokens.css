@@ -1,0 +1,392 @@
+/*
+ * FleetOS tokens: "Night Yard". DESIGN.md at the repo root is the source of truth.
+ * Monochrome graphite chrome; colour is reserved for operational state.
+ *
+ * Import from src/app/globals.css in this order (maplibre before tokens so the overrides below win):
+ *   @import "tailwindcss";
+ *   @import "tw-animate-css";
+ *   @import "shadcn/tailwind.css";
+ *   @import "maplibre-gl/dist/maplibre-gl.css";
+ *   @import "../styles/tokens.css";
+ *   @custom-variant dark (&:is(.dark *));
+ * globals.css then keeps only the @layer base rules (border-border, bg-background, font-sans, tabular td).
+ * Do NOT redeclare the @theme inline block or the :root values there.
+ *
+ * Fonts (src/app/layout.tsx, next/font/google):
+ *   Barlow ["400","500","600"] -> --font-barlow
+ *   Barlow_Condensed ["500","600"] -> --font-barlow-condensed
+ *   JetBrains_Mono ["400","500"] -> --font-jetbrains-mono
+ * Type scale (Tailwind steps): xs 12 / data 13 / sm 14 / base 16 / lg 18 / 2xl 24 / 3xl 30 / 4xl 36. Nothing under 12px.
+ * Spacing: 4px grid (Tailwind 1/2/3/4/6/8/12). Radius: sm 4 / md 6 / lg 8; full only for map pucks and dots.
+ * Contrast pairs are verified in .pipeline/design.md (all text >= 4.5:1, UI boundaries >= 3:1).
+ */
+
+:root {
+  /* Surfaces: graphite ladder */
+  --background: #0b0e10;
+  --foreground: #e6e9e7;
+  --card: #13171a;
+  --card-foreground: #e6e9e7;
+  --popover: #1a1f23;
+  --popover-foreground: #e6e9e7;
+  --surface: #13171a;
+  --surface-raised: #1a1f23;
+  --surface-hover: #222830;
+
+  /* Action: bone on ink, no brand hue */
+  --primary: #e6e9e7;
+  --primary-foreground: #0b0e10;
+  --secondary: #1a1f23;
+  --secondary-foreground: #e6e9e7;
+  --muted: #222830;
+  --muted-foreground: #9aa4ab;
+  --subtle: #7d878f;
+  --accent: #222830;
+  --accent-foreground: #e6e9e7;
+
+  /* Lines and focus */
+  --border: #262d33;
+  --border-strong: #343c44;
+  --input: #65707a; /* control boundary, 3.56:1 on card; shadcn dark:bg-input/30 renders #2c3237 */
+  --ring: #e6e9e7;
+
+  /* Lifecycle status (always paired with label + icon) */
+  --status-scheduled: #a9b3bb;
+  --status-assigned: #b9a8ff;
+  --status-in-transit: #5cc8ff;
+  --status-arrived: #33d1bf;
+  --status-delivered: #86c99c;
+
+  /* Attention: overrides lifecycle colour where they compete */
+  --delayed: #ffb547;
+  --exception: #ff6f61;
+  --destructive: #ff6f61;
+  --success: #86c99c;
+  --warning: #ffb547;
+
+  /* Outbox channels */
+  --whatsapp: #123a2d;
+  --whatsapp-border: #1e5a44;
+  --whatsapp-meta: #9fc7b5;
+
+  /* Map: matches OpenFreeMap dark land rgb(12,12,12) so slow tiles never flash */
+  --map-background: #0c0c0c;
+  --on-marker: #0b0e10;
+
+  /* shadcn chart + sidebar slots (mapped onto the same system; no new hues) */
+  --chart-1: #5cc8ff;
+  --chart-2: #33d1bf;
+  --chart-3: #b9a8ff;
+  --chart-4: #ffb547;
+  --chart-5: #a9b3bb;
+  --sidebar: #0b0e10;
+  --sidebar-foreground: #e6e9e7;
+  --sidebar-primary: #e6e9e7;
+  --sidebar-primary-foreground: #0b0e10;
+  --sidebar-accent: #222830;
+  --sidebar-accent-foreground: #e6e9e7;
+  --sidebar-border: #262d33;
+  --sidebar-ring: #e6e9e7;
+
+  --radius: 0.5rem;
+  --elev-overlay: 0 8px 24px -8px rgb(0 0 0 / 0.6), 0 0 0 1px var(--border-strong);
+
+  /* Motion */
+  --duration-fast: 120ms;
+  --duration-base: 180ms;
+  --duration-slow: 240ms;
+  --ease-out-standard: cubic-bezier(0.2, 0, 0, 1);
+
+  color-scheme: dark;
+}
+
+@theme inline {
+  --font-sans: var(--font-barlow), ui-sans-serif, system-ui, sans-serif;
+  --font-heading: var(--font-barlow-condensed), var(--font-barlow), ui-sans-serif, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, "SFMono-Regular", monospace;
+  --text-data: 0.8125rem;
+  --text-data--line-height: 1.4;
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-surface: var(--surface);
+  --color-surface-raised: var(--surface-raised);
+  --color-surface-hover: var(--surface-hover);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-subtle: var(--subtle);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --color-status-scheduled: var(--status-scheduled);
+  --color-status-assigned: var(--status-assigned);
+  --color-status-in-transit: var(--status-in-transit);
+  --color-status-arrived: var(--status-arrived);
+  --color-status-delivered: var(--status-delivered);
+  --color-delayed: var(--delayed);
+  --color-exception: var(--exception);
+
+  --color-whatsapp: var(--whatsapp);
+  --color-whatsapp-border: var(--whatsapp-border);
+  --color-whatsapp-meta: var(--whatsapp-meta);
+  --color-map: var(--map-background);
+  --color-on-marker: var(--on-marker);
+
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+
+  --radius-sm: calc(var(--radius) * 0.5);
+  --radius-md: calc(var(--radius) * 0.75);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.5);
+  --radius-2xl: calc(var(--radius) * 2);
+  --radius-3xl: calc(var(--radius) * 2.5);
+  --radius-4xl: calc(var(--radius) * 3);
+
+  --shadow-overlay: var(--elev-overlay);
+  --ease-standard: var(--ease-out-standard);
+}
+
+/* Panel: the one bordered container. No shadow; depth comes from the surface ladder. */
+@utility surface {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+}
+
+/* KPI labels, column headers, map legend ONLY. Never an eyebrow above a heading. */
+@utility label-caps {
+  font-family: var(--font-heading);
+  font-size: 0.75rem;
+  line-height: 1rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted-foreground);
+}
+
+/* Cartographic "no data" hatch: map tile failure overlay and map skeleton. */
+@utility bg-hatch {
+  background-color: var(--map-background);
+  background-image: repeating-linear-gradient(135deg, var(--border) 0 1px, transparent 1px 9px);
+}
+
+/* WhatsApp-style outgoing bubble: tail corner top-right. */
+@utility bubble-out {
+  background: var(--whatsapp);
+  border: 1px solid var(--whatsapp-border);
+  border-radius: var(--radius-lg);
+  border-top-right-radius: 2px;
+}
+
+/* ---------- Map: markers ----------
+ * Delivery marker markup (inside @vis.gl <Marker>, set style={{ zIndex }}: exception 3, delayed 2, normal 1, selected 4):
+ *   <button class="fleet-marker" data-status="in_transit|arrived" data-state="normal|delayed|exception"
+ *           aria-pressed={selected} aria-label="FOS-000123, In transit, delayed, Kestrel Foods">
+ *     <span class="fleet-marker__puck"><Truck|MapPinCheck|ClockAlert|TriangleAlert aria-hidden /></span>
+ *   </button>
+ * Glyph by state: normal -> Truck (in_transit) / MapPinCheck (arrived); delayed -> ClockAlert; exception -> TriangleAlert.
+ */
+.fleet-marker {
+  --marker-fill: var(--status-in-transit);
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 9999px;
+  background: none;
+  color: var(--on-marker);
+  cursor: pointer;
+}
+.fleet-marker[data-status="arrived"] { --marker-fill: var(--status-arrived); }
+.fleet-marker[data-state="delayed"] { --marker-fill: var(--delayed); }
+.fleet-marker[data-state="exception"] { --marker-fill: var(--exception); }
+
+.fleet-marker__puck {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 9999px;
+  background: var(--marker-fill);
+  box-shadow: 0 0 0 2px var(--background), 0 0 0 3px rgb(255 255 255 / 0.18);
+  transition: transform var(--duration-fast) var(--ease-out-standard), box-shadow var(--duration-fast) var(--ease-out-standard);
+}
+.fleet-marker__puck > svg { width: 12px; height: 12px; stroke-width: 2.25; }
+
+/* Exception: diamond shape, so state never relies on colour alone. */
+.fleet-marker[data-state="exception"] .fleet-marker__puck {
+  width: 20px;
+  height: 20px;
+  border-radius: var(--radius-sm);
+  transform: rotate(45deg);
+}
+.fleet-marker[data-state="exception"] .fleet-marker__puck > svg { transform: rotate(-45deg); }
+.fleet-marker[data-state="exception"]::after {
+  content: "";
+  position: absolute;
+  inset: 2px;
+  border-radius: 9999px;
+  border: 2px solid var(--exception);
+  animation: fleet-ring 2.4s var(--ease-out-standard) infinite;
+  pointer-events: none;
+}
+
+.fleet-marker:hover .fleet-marker__puck,
+.fleet-marker[aria-pressed="true"] .fleet-marker__puck {
+  transform: scale(1.15);
+  box-shadow: 0 0 0 2px var(--ring), 0 0 0 4px var(--background);
+}
+.fleet-marker[data-state="exception"]:hover .fleet-marker__puck,
+.fleet-marker[data-state="exception"][aria-pressed="true"] .fleet-marker__puck {
+  transform: rotate(45deg) scale(1.15);
+}
+.fleet-marker:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+
+/* Location markers: non-interactive, aria-hidden. <span class="fleet-location" data-kind="port|depot|site"><i/><b>DCT</b></span> */
+.fleet-location {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  pointer-events: none;
+}
+.fleet-location > i {
+  display: block;
+  width: 10px;
+  height: 10px;
+  border: 1.5px solid var(--subtle);
+  background: transparent;
+}
+.fleet-location[data-kind="port"] > i {
+  width: 12px;
+  height: 12px;
+  background: var(--subtle);
+  border-color: var(--subtle);
+  box-shadow: 0 0 0 1.5px var(--background);
+}
+.fleet-location[data-kind="site"] > i { width: 8px; height: 8px; border-radius: 9999px; }
+.fleet-location > b {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 400;
+  line-height: 1;
+  color: var(--subtle);
+  text-shadow: 0 0 2px var(--background), 0 0 2px var(--background);
+}
+.fleet-location[data-kind="site"] > b { display: none; }
+
+/* ---------- Map: maplibre controls on-system (doubled class for specificity regardless of import order) ---------- */
+.maplibregl-map.maplibregl-map { background: var(--map-background); font-family: var(--font-sans); }
+
+.maplibregl-popup.maplibregl-popup .maplibregl-popup-content {
+  background: var(--surface-raised);
+  color: var(--foreground);
+  border-radius: var(--radius-md);
+  box-shadow: var(--elev-overlay);
+  padding: 12px;
+  max-width: 260px;
+  font-size: 0.875rem;
+}
+.maplibregl-popup-anchor-bottom .maplibregl-popup-tip,
+.maplibregl-popup-anchor-bottom-left .maplibregl-popup-tip,
+.maplibregl-popup-anchor-bottom-right .maplibregl-popup-tip { border-top-color: var(--surface-raised); }
+.maplibregl-popup-anchor-top .maplibregl-popup-tip,
+.maplibregl-popup-anchor-top-left .maplibregl-popup-tip,
+.maplibregl-popup-anchor-top-right .maplibregl-popup-tip { border-bottom-color: var(--surface-raised); }
+.maplibregl-popup-anchor-left .maplibregl-popup-tip { border-right-color: var(--surface-raised); }
+.maplibregl-popup-anchor-right .maplibregl-popup-tip { border-left-color: var(--surface-raised); }
+.maplibregl-popup.maplibregl-popup .maplibregl-popup-close-button {
+  width: 24px;
+  height: 24px;
+  top: 4px;
+  right: 4px;
+  border-radius: var(--radius-sm);
+  color: var(--muted-foreground);
+  font-size: 1rem;
+  line-height: 1;
+}
+.maplibregl-popup.maplibregl-popup .maplibregl-popup-close-button:hover { background: var(--surface-hover); color: var(--foreground); }
+.maplibregl-popup.maplibregl-popup .maplibregl-popup-close-button:focus-visible { outline: 2px solid var(--ring); outline-offset: 1px; }
+
+/* Attribution: keep visible (OpenFreeMap / OpenMapTiles / OSM), just on-system. */
+.maplibregl-ctrl.maplibregl-ctrl-attrib {
+  background: rgb(11 14 16 / 0.8);
+  color: var(--muted-foreground);
+  font-size: 0.75rem;
+  border-radius: var(--radius-sm) 0 0 0;
+}
+.maplibregl-ctrl.maplibregl-ctrl-attrib a { color: var(--foreground); }
+.maplibregl-ctrl.maplibregl-ctrl-attrib a:focus-visible { outline: 2px solid var(--ring); outline-offset: 1px; }
+.maplibregl-ctrl-attrib.maplibregl-compact .maplibregl-ctrl-attrib-button { filter: invert(1); }
+
+.maplibregl-ctrl.maplibregl-ctrl-group {
+  background: var(--surface-raised);
+  border-radius: var(--radius-md);
+  box-shadow: 0 0 0 1px var(--border-strong);
+  overflow: hidden;
+}
+.maplibregl-ctrl-group.maplibregl-ctrl-group button { width: 32px; height: 32px; }
+.maplibregl-ctrl-group.maplibregl-ctrl-group button + button { border-top: 1px solid var(--border); }
+.maplibregl-ctrl-group.maplibregl-ctrl-group button:hover { background: var(--surface-hover); }
+.maplibregl-ctrl-group.maplibregl-ctrl-group button:focus-visible { box-shadow: inset 0 0 0 2px var(--ring); }
+.maplibregl-ctrl-group button .maplibregl-ctrl-icon { filter: invert(0.9); }
+
+/* ---------- Motion ---------- */
+@keyframes fleet-ring {
+  0% { transform: scale(0.8); opacity: 0.8; }
+  100% { transform: scale(1.7); opacity: 0; }
+}
+@keyframes fleet-live {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
+}
+/* Live indicator dot: <span class="live-dot" aria-hidden /> */
+.live-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 9999px;
+  background: var(--foreground);
+  animation: fleet-live 2s ease-in-out infinite;
+}
+
+/* Reduced motion: markers must also skip the JS glide (check matchMedia in use-glide.ts and jump). */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  .fleet-marker[data-state="exception"]::after { animation: none; opacity: 0.6; transform: scale(1.3); }
+  .live-dot { animation: none; }
+}
