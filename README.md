@@ -88,4 +88,4 @@ The end-to-end run builds the app, sets up its own database at `./data/e2e.db`, 
 
 ## License
 
-See [LICENSE](LICENSE).
+All rights reserved, view only. See [LICENSE](LICENSE).
